@@ -76,16 +76,43 @@ export function filterByMinSamples(points: SeriesPoint[], minSamples: number): S
   return points.filter((point) => point.samples >= floor);
 }
 
-export function averagePairedChange(curves: number[][]): number | null {
+export function averagePairedChange(curves: number[][], minSamples = 1): number | null {
+  const longest = curves.reduce((max, curve) => Math.max(max, curve.length), 0);
+  const reach = Array.from({ length: longest }, (_, index) => curves.filter((curve) => index < curve.length).length);
+  const floor = Math.max(1, minSamples);
   let sum = 0;
   let count = 0;
   for (const curve of curves) {
     for (let index = 1; index < curve.length; index += 1) {
+      if (reach[index - 1] < floor || reach[index] < floor) continue;
       sum += curve[index] - curve[index - 1];
       count += 1;
     }
   }
   return count === 0 ? null : sum / count;
+}
+
+export function streetSeries(tournaments: Tournament[], playersAtTable: number): SeriesPoint[] {
+  const longest = tournaments.reduce((max, tournament) => Math.max(max, tournament.hands.length), 0);
+  const points: SeriesPoint[] = [];
+  for (let index = 0; index < longest; index += 1) {
+    let sum = 0;
+    let samples = 0;
+    for (const tournament of tournaments) {
+      const hand = tournament.hands[index];
+      if (!hand || hand.playersAtTable !== playersAtTable) continue;
+      sum += hand.heroStack;
+      samples += 1;
+    }
+    if (samples > 0) points.push({ hand: index + 1, stack: sum / samples, samples });
+  }
+  return points;
+}
+
+export function singleStreetSeries(tournament: Tournament, playersAtTable: number): SeriesPoint[] {
+  return tournament.hands.flatMap((hand, index) =>
+    hand.playersAtTable === playersAtTable ? [{ hand: index + 1, stack: hand.heroStack, samples: 1 }] : [],
+  );
 }
 
 export function tournamentAverages(tournaments: Tournament[]): {

@@ -13,7 +13,7 @@ export function formatChips(value: number): string {
 }
 
 export function formatSignedChips(value: number): string {
-  const formatted = formatChips(Math.abs(value));
+  const formatted = Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (value > 0) return `+${formatted}`;
   if (value < 0) return `−${formatted}`;
   return formatted;

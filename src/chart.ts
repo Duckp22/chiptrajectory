@@ -1,7 +1,13 @@
-import { formatChips } from "./chips";
 import type { SeriesPoint } from "./types";
 
 const NS = "http://www.w3.org/2000/svg";
+
+export interface ChartSeries {
+  key: "three" | "hu";
+  label: string;
+  color: string;
+  points: SeriesPoint[];
+}
 
 function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string>): SVGElementTagNameMap[K] {
   const node = document.createElementNS(NS, name);
@@ -11,21 +17,17 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string,
 
 export function renderChart(
   host: HTMLElement,
-  points: SeriesPoint[],
-  options: { title: string; empty: string; xLabel: string; sampleNote?: string },
+  series: ChartSeries[],
+  options: { title: string; empty: string },
 ): void {
   host.replaceChildren();
   const heading = document.createElement("h2");
+  heading.className = "chart-title";
   heading.textContent = options.title;
   host.append(heading);
-  if (options.sampleNote) {
-    const note = document.createElement("p");
-    note.className = "sample-line";
-    note.textContent = options.sampleNote;
-    host.append(note);
-  }
 
-  if (points.length === 0) {
+  const visible = series.filter((item) => item.points.length > 0);
+  if (visible.length === 0) {
     const empty = document.createElement("p");
     empty.className = "empty";
     empty.textContent = options.empty;
@@ -33,13 +35,14 @@ export function renderChart(
     return;
   }
 
-  const width = 720;
-  const height = 320;
-  const pad = { l: 64, r: 18, t: 16, b: 46 };
+  const width = 860;
+  const height = 420;
+  const pad = { l: 58, r: 22, t: 28, b: 58 };
   const innerW = width - pad.l - pad.r;
   const innerH = height - pad.t - pad.b;
-  const maxHand = Math.max(...points.map((point) => point.hand), 1);
-  const maxStack = Math.max(...points.map((point) => point.stack), 1);
+  const allPoints = visible.flatMap((item) => item.points);
+  const maxHand = Math.max(...allPoints.map((point) => point.hand), 1);
+  const maxStack = Math.max(...allPoints.map((point) => point.stack), 1);
   const yMax = Math.ceil(maxStack / 100) * 100 || 100;
 
   const x = (hand: number) => pad.l + ((hand - 1) / Math.max(maxHand - 1, 1)) * innerW;
@@ -56,44 +59,67 @@ export function renderChart(
     const yy = y(stack);
     svg.append(el("line", { x1: String(pad.l), x2: String(width - pad.r), y1: String(yy), y2: String(yy), class: "grid" }));
     const label = el("text", { x: String(pad.l - 8), y: String(yy + 4), class: "axis", "text-anchor": "end" });
-    label.textContent = formatChips(stack);
+    label.textContent = String(Math.round(stack));
     svg.append(label);
   }
 
   const xTicks = Math.min(maxHand, 8);
   for (let i = 0; i < xTicks; i += 1) {
     const hand = xTicks === 1 ? 1 : Math.round(1 + (i * (maxHand - 1)) / (xTicks - 1));
-    const label = el("text", { x: String(x(hand)), y: String(height - 18), class: "axis", "text-anchor": "middle" });
+    const label = el("text", { x: String(x(hand)), y: String(height - 28), class: "axis", "text-anchor": "middle" });
     label.textContent = String(hand);
     svg.append(label);
   }
-
-  const xCaption = el("text", { x: String(pad.l + innerW / 2), y: String(height - 4), class: "axis", "text-anchor": "middle" });
-  xCaption.textContent = options.xLabel;
-  svg.append(xCaption);
-
-  const d = points.map((point, index) => `${index === 0 ? "M" : "L"}${x(point.hand).toFixed(1)},${y(point.stack).toFixed(1)}`).join(" ");
-  svg.append(el("path", { d, class: "curve" }));
 
   const tip = document.createElement("div");
   tip.className = "tip";
   tip.hidden = true;
 
-  for (const point of points) {
-    const dot = el("circle", {
-      cx: String(x(point.hand)),
-      cy: String(y(point.stack)),
-      r: points.length > 30 ? "2.5" : "3.5",
-      class: "dot",
-    });
-    dot.addEventListener("mouseenter", () => {
-      tip.hidden = false;
-      tip.textContent = `Hand ${point.hand}: ${formatChips(point.stack)} chips · ${point.samples.toLocaleString("en-GB")} tournament${point.samples === 1 ? "" : "s"}`;
-    });
-    dot.addEventListener("mouseleave", () => {
-      tip.hidden = true;
-    });
-    svg.append(dot);
+  for (const item of visible) {
+    const ordered = [...item.points].sort((a, b) => a.hand - b.hand);
+    const d = ordered
+      .map((point, index) => `${index === 0 ? "M" : "L"}${x(point.hand).toFixed(1)},${y(point.stack).toFixed(1)}`)
+      .join(" ");
+    svg.append(el("path", { d, fill: "none", stroke: item.color, "stroke-width": "2.4" }));
+
+    for (const point of ordered) {
+      const cx = x(point.hand);
+      const cy = y(point.stack);
+      const dot = el("circle", {
+        cx: String(cx),
+        cy: String(cy),
+        r: ordered.length > 28 ? "2.6" : "3.6",
+        fill: item.color,
+      });
+      dot.addEventListener("mouseenter", () => {
+        tip.hidden = false;
+        tip.textContent = `${item.label} hand ${point.hand}: ${Math.round(point.stack)} · ${point.samples.toLocaleString("en-GB")} tournament${point.samples === 1 ? "" : "s"}`;
+      });
+      dot.addEventListener("mouseleave", () => {
+        tip.hidden = true;
+      });
+      svg.append(dot);
+
+      const label = el("text", {
+        x: String(cx),
+        y: String(Math.max(12, cy - (item.key === "hu" ? 14 : 6))),
+        class: "point-label",
+        fill: item.color,
+        "text-anchor": "middle",
+      });
+      label.textContent = String(Math.round(point.stack));
+      svg.append(label);
+    }
+  }
+
+  const legendY = height - 12;
+  let legendX = pad.l;
+  for (const item of series) {
+    svg.append(el("rect", { x: String(legendX), y: String(legendY - 8), width: "10", height: "10", rx: "2", fill: item.color }));
+    const legend = el("text", { x: String(legendX + 14), y: String(legendY + 1), class: "legend" });
+    legend.textContent = item.label;
+    svg.append(legend);
+    legendX += 52;
   }
 
   host.append(svg, tip);
