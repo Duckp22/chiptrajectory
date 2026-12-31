@@ -10,6 +10,17 @@ export interface NamedText {
   text: string;
 }
 
+const relativePaths = new WeakMap<File, string>();
+
+export function rememberRelativePath(file: File, path: string): File {
+  relativePaths.set(file, path);
+  return file;
+}
+
+export function uploadPath(file: File): string {
+  return relativePaths.get(file) || file.webkitRelativePath || file.name;
+}
+
 const HISTORY_NAME = /\.(xml|txt|log)$/i;
 
 function decode(buffer: ArrayBuffer): string {
@@ -56,7 +67,7 @@ export async function collectUploads(files: File[]): Promise<{ texts: NamedText[
   const texts: NamedText[] = [];
   const skipped: SkippedFile[] = [];
   for (const file of files) {
-    const path = file.webkitRelativePath || file.name;
+    const path = uploadPath(file);
     if (path.split("/").some((part) => part.startsWith(".") || part === "__MACOSX")) continue;
     try {
       const buffer = await readFile(file);

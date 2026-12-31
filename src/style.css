@@ -45,8 +45,23 @@ button, .file-btn {
   cursor: pointer;
 }
 button.secondary, .file-btn.secondary { background: var(--bg-highlight); color: var(--fg); font-weight: 500; }
-.file-btn { display: inline-block; }
-.file-btn input { display: none; }
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.load-status {
+  min-height: 1.3em;
+  margin: 10px 0 0;
+  color: var(--orange);
+}
+.load-status:empty { min-height: 0; margin: 0; }
 
 .hero-row {
   display: flex;

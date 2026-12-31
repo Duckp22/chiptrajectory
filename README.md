@@ -5,8 +5,9 @@ Graph the hero chip stack by hand in Spin and Twister tournaments. Hand historie
 ## Load histories
 
 1. Run `npm install` and `npm run dev`.
-2. Drop iPoker XML files, PokerStars text files, a zip, or a folder onto the page.
-3. Or choose **Load sample fixtures** to plot the checked-in samples.
+2. Open the app in a normal browser tab. Choose **Choose folder** to read every history in that folder, including nested folders and a zip stored inside it. **Choose files** still accepts individual histories or a zip.
+3. If a preview blocks the folder window, the page says so. Open the same app in a browser tab, or use **Choose files**.
+4. Or choose **Load sample fixtures** to plot the checked-in samples.
 
 iPoker histories name the hero in `<nickname>`. PokerStars histories name the hero on the `Dealt to` line. If a file has neither, enter the screen name and the file is read again.
 

@@ -1,7 +1,7 @@
 import "./style.css";
 import { renderChart } from "./chart";
 import { formatAverage, formatSignedChips } from "./chips";
-import { collectUploads, parseTexts, type NamedText } from "./load";
+import { collectUploads, parseTexts, rememberRelativePath, type NamedText } from "./load";
 import {
   averagePairedChange,
   filterByMinSamples,
@@ -31,10 +31,13 @@ app.innerHTML = `
       <strong>Drop hand histories, a zip, or a folder</strong>
       <span>iPoker XML and PokerStars text are detected automatically.</span>
       <div class="actions">
-        <label class="file-btn">Choose files<input id="files" type="file" multiple accept=".xml,.txt,.log,.zip,text/xml,text/plain,application/zip" /></label>
-        <label class="file-btn secondary">Choose folder<input id="folder" type="file" multiple webkitdirectory /></label>
+        <button type="button" class="file-btn" id="choose-files">Choose files</button>
+        <button type="button" class="file-btn secondary" id="choose-folder">Choose folder</button>
         <button type="button" id="samples">Load sample fixtures</button>
       </div>
+      <input class="file-input" id="files" type="file" multiple accept=".xml,.txt,.log,.zip,text/xml,text/plain,application/zip" />
+      <input class="file-input" id="folder" type="file" multiple webkitdirectory directory />
+      <p class="load-status" id="load-status" role="status" aria-live="polite"></p>
     </section>
     <div class="hero-row">
       <label>Screen name, if the history does not name the hero
@@ -69,6 +72,54 @@ const HU_COLOR = "#bb9af7";
 const statsBubbles = document.querySelector<HTMLElement>("#bubbles")!;
 const minSamplesInput = document.querySelector<HTMLInputElement>("#min-samples")!;
 const minSamplesValue = document.querySelector<HTMLElement>("#min-samples-value")!;
+const loadStatus = document.querySelector<HTMLElement>("#load-status")!;
+const filesInput = document.querySelector<HTMLInputElement>("#files")!;
+const folderInput = document.querySelector<HTMLInputElement>("#folder")!;
+let directoryApiBlocked = false;
+
+interface DirectoryHandle {
+  kind: "directory";
+  name: string;
+  values: () => AsyncIterable<DirectoryHandle | FileHandle>;
+}
+
+interface FileHandle {
+  kind: "file";
+  name: string;
+  getFile: () => Promise<File>;
+}
+
+interface DirectoryPickerWindow {
+  showDirectoryPicker?: (options?: { mode?: "read" | "readwrite" }) => Promise<DirectoryHandle>;
+}
+
+function setStatus(text: string): void {
+  loadStatus.textContent = text;
+}
+
+function isTopLevel(): boolean {
+  try {
+    return window.self === window.top;
+  } catch {
+    return false;
+  }
+}
+
+function blockedFolderMessage(): string {
+  return "This view blocked folder selection. Open Chip Trajectory in a normal browser tab and choose the folder there, or use Choose files and select the histories or the zip.";
+}
+
+function openFilePicker(input: HTMLInputElement): void {
+  input.value = "";
+  const picker = input as HTMLInputElement & { showPicker?: () => void };
+  try {
+    if (typeof picker.showPicker === "function") picker.showPicker();
+    else input.click();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The file window could not be opened.";
+    setStatus(`${message} ${input === folderInput ? blockedFolderMessage() : "Use Choose files again, or drop the histories onto the page."}`);
+  }
+}
 
 let loadedTexts: NamedText[] = [];
 let loadedSkipped: LoadResult["skipped"] = [];
@@ -218,12 +269,64 @@ function reparse(): void {
 }
 
 async function ingest(files: File[]): Promise<void> {
-  if (files.length === 0) return;
+  if (files.length === 0) {
+    setStatus("No files were read from that selection. Choose the folder that contains the hand histories, or use Choose files and pick the histories or the zip.");
+    return;
+  }
+  setStatus(`Reading ${files.length.toLocaleString("en-GB")} file${files.length === 1 ? "" : "s"}…`);
   messages.textContent = "Reading files…";
-  const collected = await collectUploads(files);
-  loadedTexts = collected.texts;
-  loadedSkipped = collected.skipped;
-  reparse();
+  try {
+    const collected = await collectUploads(files);
+    loadedTexts = collected.texts;
+    loadedSkipped = collected.skipped;
+    if (collected.texts.length === 0) {
+      reparse();
+      setStatus("No hand history files were found in that selection. Nested folders and a zip inside the folder are read. Choose files can also load the histories or the zip.");
+      return;
+    }
+    reparse();
+    setStatus("");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The files could not be read.";
+    messages.textContent = "";
+    setStatus(`Could not load those histories: ${message}`);
+  }
+}
+
+async function readDirectory(directory: DirectoryHandle, prefix: string, files: File[]): Promise<void> {
+  for await (const entry of directory.values()) {
+    if (entry.name.startsWith(".") || entry.name === "__MACOSX") continue;
+    const path = `${prefix}/${entry.name}`;
+    if (entry.kind === "file") {
+      const file = await entry.getFile();
+      files.push(rememberRelativePath(file, path));
+      continue;
+    }
+    await readDirectory(entry, path, files);
+  }
+}
+
+async function pickFolderWithDirectoryApi(): Promise<void> {
+  const picker = (window as DirectoryPickerWindow).showDirectoryPicker;
+  if (!picker) {
+    openFilePicker(folderInput);
+    return;
+  }
+  try {
+    const directory = await picker({ mode: "read" });
+    setStatus("Reading folder…");
+    const files: File[] = [];
+    await readDirectory(directory, directory.name, files);
+    await ingest(files);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      setStatus("");
+      return;
+    }
+    directoryApiBlocked = true;
+    const message = error instanceof Error ? error.message : "Folder selection failed.";
+    setStatus(`${message} Click Choose folder again to use the browser folder window, or use Choose files.`);
+  }
 }
 
 async function loadSamples(): Promise<void> {
@@ -237,13 +340,27 @@ async function loadSamples(): Promise<void> {
   await ingest(files);
 }
 
-document.querySelector<HTMLInputElement>("#files")!.addEventListener("change", (event) => {
-  const input = event.currentTarget as HTMLInputElement;
-  void ingest([...(input.files ?? [])]);
+document.querySelector("#choose-files")!.addEventListener("click", () => {
+  setStatus("");
+  openFilePicker(filesInput);
 });
-document.querySelector<HTMLInputElement>("#folder")!.addEventListener("change", (event) => {
-  const input = event.currentTarget as HTMLInputElement;
-  void ingest([...(input.files ?? [])]);
+document.querySelector("#choose-folder")!.addEventListener("click", () => {
+  setStatus("");
+  const picker = (window as DirectoryPickerWindow).showDirectoryPicker;
+  if (!directoryApiBlocked && typeof picker === "function" && isTopLevel()) {
+    void pickFolderWithDirectoryApi();
+    return;
+  }
+  if (!isTopLevel()) {
+    setStatus("If no folder window opens, this preview blocked folder selection. Open the app in a normal browser tab, or use Choose files.");
+  }
+  openFilePicker(folderInput);
+});
+filesInput.addEventListener("change", () => {
+  void ingest([...(filesInput.files ?? [])]);
+});
+folderInput.addEventListener("change", () => {
+  void ingest([...(folderInput.files ?? [])]);
 });
 document.querySelector("#samples")!.addEventListener("click", () => {
   void loadSamples();
@@ -267,7 +384,10 @@ drop.addEventListener("drop", (event) => {
   drop.classList.remove("over");
   const transfer = event.dataTransfer;
   if (!transfer) return;
-  void readDrop(transfer).then((files) => ingest(files));
+  void readDrop(transfer).then((files) => ingest(files)).catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : "The dropped files could not be read.";
+    setStatus(`Could not read the dropped histories: ${message}`);
+  });
 });
 
 async function readDrop(transfer: DataTransfer): Promise<File[]> {

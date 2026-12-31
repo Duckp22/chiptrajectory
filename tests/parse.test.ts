@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { parseChipAmount } from "../src/chips";
 import { parseHistoryDate } from "../src/dates";
-import { parseTexts } from "../src/load";
+import { collectUploads, parseTexts, rememberRelativePath } from "../src/load";
 import { averagePairedChange, averageSeries, filterByMinSamples, streetSeries, tournamentAverages } from "../src/model";
 import { parseIpoker } from "../src/parse/ipoker";
 import { parsePokerStars } from "../src/parse/pokerstars";
@@ -44,6 +45,31 @@ describe("PokerStars parser", () => {
     expect(parsed.hero).toBe("SampleHero");
     expect(parsed.hands.map((hand) => hand.heroStack)).toEqual([500, 480, 760, 900]);
     expect(parsed.hands.map((hand) => hand.playersAtTable)).toEqual([3, 3, 2, 2]);
+  });
+});
+
+describe("folder uploads", () => {
+  it("reads nested history files and a zip inside the chosen folder", async () => {
+    const zip = new JSZip();
+    zip.file("session/hand.xml", fixture("ipoker/twister-win.xml"));
+    const packed = await zip.generateAsync({ type: "arraybuffer" });
+    const nested = rememberRelativePath(
+      new File([fixture("ipoker/twister-hu-loss.xml")], "twister-hu-loss.xml", { type: "text/xml" }),
+      "hands/nested/twister-hu-loss.xml",
+    );
+    const archive = rememberRelativePath(
+      new File([packed], "histories.zip", { type: "application/zip" }),
+      "hands/more/histories.zip",
+    );
+    const collected = await collectUploads([nested, archive]);
+    expect(collected.skipped).toEqual([]);
+    expect(collected.texts.map((item) => item.name).sort()).toEqual([
+      "hands/more/histories.zip:session/hand.xml",
+      "hands/nested/twister-hu-loss.xml",
+    ]);
+    const result = parseTexts(collected.texts, "");
+    expect(result.tournaments).toHaveLength(2);
+    expect(result.handCount).toBe(8);
   });
 });
 
