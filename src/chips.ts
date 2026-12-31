@@ -11,3 +11,14 @@ export function formatChips(value: number): string {
   const digits = Number.isInteger(value) ? 0 : 1;
   return value.toLocaleString("en-GB", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }
+
+export function formatSignedChips(value: number): string {
+  const formatted = formatChips(Math.abs(value));
+  if (value > 0) return `+${formatted}`;
+  if (value < 0) return `−${formatted}`;
+  return formatted;
+}
+
+export function formatAverage(value: number): string {
+  return value.toLocaleString("en-GB", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+}

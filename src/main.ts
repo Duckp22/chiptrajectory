@@ -1,8 +1,9 @@
 import "./style.css";
 import { renderChart } from "./chart";
-import { formatChips } from "./chips";
+import { formatAverage, formatChips, formatSignedChips } from "./chips";
 import { collectUploads, parseTexts, type NamedText } from "./load";
-import { averageSeries, singleSeries } from "./model";
+import { averagePairedChange, averageSeries, filterByMinSamples, singleSeries, tournamentAverages } from "./model";
+import type { SeriesPoint } from "./types";
 import type { LoadResult } from "./types";
 
 const SAMPLE_FILES = [
@@ -38,7 +39,13 @@ app.innerHTML = `
         <select id="tournament"><option value="all">Average of loaded tournaments</option></select>
       </label>
     </div>
+    <div class="slider-row">
+      <label for="min-samples">Minimum tournaments before a hand number is shown</label>
+      <input id="min-samples" type="range" min="1" max="1" value="1" />
+      <strong id="min-samples-value">1</strong>
+    </div>
     <section class="stats" id="stats" hidden></section>
+    <section class="bubbles" id="bubbles" hidden></section>
     <section class="charts">
       <article class="chart" id="tourney-chart"></article>
       <article class="chart hu" id="hu-chart"></article>
@@ -55,6 +62,9 @@ const tournamentSelect = document.querySelector<HTMLSelectElement>("#tournament"
 const screenInput = document.querySelector<HTMLInputElement>("#screen")!;
 const tourneyChart = document.querySelector<HTMLElement>("#tourney-chart")!;
 const huChart = document.querySelector<HTMLElement>("#hu-chart")!;
+const statsBubbles = document.querySelector<HTMLElement>("#bubbles")!;
+const minSamplesInput = document.querySelector<HTMLInputElement>("#min-samples")!;
+const minSamplesValue = document.querySelector<HTMLElement>("#min-samples-value")!;
 
 let loadedTexts: NamedText[] = [];
 let loadedSkipped: LoadResult["skipped"] = [];
@@ -68,9 +78,19 @@ function count(value: number): string {
   return value.toLocaleString("en-GB");
 }
 
+function sampleNote(points: SeriesPoint[]): string {
+  if (points.length === 0) return "";
+  const pick = (point: SeriesPoint) => `hand ${point.hand}: ${count(point.samples)}`;
+  const last = points[points.length - 1];
+  if (points.length < 3) return `Tournaments in the average — ${pick(points[0])} · ${pick(last)}`;
+  const middle = points[Math.floor(points.length / 2)];
+  return `Tournaments in the average — ${pick(points[0])} · ${pick(middle)} · ${pick(last)}`;
+}
+
 function render(): void {
   if (!result) {
     stats.hidden = true;
+    statsBubbles.hidden = true;
     renderChart(tourneyChart, [], {
       title: "Tournament chip trajectory",
       empty: "Load histories to see the average hero stack by hand.",
@@ -87,12 +107,20 @@ function render(): void {
 
   const selected = tournamentSelect.value;
   const tournament = result.tournaments.find((item) => item.id === selected);
-  const tourneyPoints = tournament
-    ? singleSeries(tournament.stacks)
-    : averageSeries(result.tournaments.map((item) => item.stacks));
-  const huPoints = tournament
-    ? singleSeries(tournament.huStacks)
-    : averageSeries(result.tournaments.map((item) => item.huStacks));
+  const averaging = !tournament;
+  const minSamples = averaging ? Number(minSamplesInput.value) : 1;
+  minSamplesInput.disabled = !averaging;
+  const tourneyPoints = filterByMinSamples(
+    tournament ? singleSeries(tournament.stacks) : averageSeries(result.tournaments.map((item) => item.stacks)),
+    minSamples,
+  );
+  const huPoints = filterByMinSamples(
+    tournament ? singleSeries(tournament.huStacks) : averageSeries(result.tournaments.map((item) => item.huStacks)),
+    minSamples,
+  );
+
+  const averages = tournamentAverages(result.tournaments);
+  const stackChange = averagePairedChange(result.tournaments.map((item) => item.stacks));
 
   stats.hidden = false;
   stats.innerHTML = [
@@ -100,19 +128,36 @@ function render(): void {
     setStat("Hands", count(result.handCount)),
     setStat("Heads-up tournaments", count(result.huTournamentCount)),
     setStat("Heads-up hands", count(result.huHandCount)),
+    setStat("Avg tournament length", `${formatAverage(averages.length)} hands`),
+    setStat("Avg 3-handed hands", formatAverage(averages.threeHanded)),
+    setStat("Avg heads-up hands", formatAverage(averages.headsUp)),
     setStat("Skipped files", count(result.skipped.length)),
     setStat("Hero", result.heroes.join(", ") || "—"),
   ].join("");
 
+  statsBubbles.hidden = false;
+  statsBubbles.innerHTML = `
+    <div class="bubble" id="stack-change">
+      <b>${stackChange == null ? "—" : `${formatSignedChips(stackChange)} chips`}</b>
+      <span>Average hero stack change from one tournament hand to the next</span>
+    </div>
+    <div class="bubble" id="hu-note">
+      <b>Heads-up stays near half the chips</b>
+      <span>Each heads-up hand averages only tournaments that reached that heads-up hand. The stack is the hero’s chips at the start of that heads-up hand.</span>
+    </div>
+  `;
+
   renderChart(tourneyChart, tourneyPoints, {
     title: tournament ? `${tournament.name} · ${tournament.hero}` : "Average hero stack by tournament hand",
-    empty: "No tournament hands in this view.",
+    empty: "No tournament hands meet the minimum tournament count.",
     xLabel: "Hand number in the tournament",
+    sampleNote: averaging ? sampleNote(tourneyPoints) : undefined,
   });
   renderChart(huChart, huPoints, {
     title: tournament ? "This tournament, heads-up only" : "Average hero stack from heads-up hand 1",
-    empty: tournament ? "This tournament has no heads-up hand." : "No heads-up hands in the loaded tournaments.",
+    empty: tournament ? "This tournament has no heads-up hand." : "No heads-up hands meet the minimum tournament count.",
     xLabel: "Heads-up hand number",
+    sampleNote: averaging ? sampleNote(huPoints) : undefined,
   });
 
   const tourneyFirst = tourneyPoints[0];
@@ -173,9 +218,17 @@ function refreshSelect(): void {
   }
 }
 
+function syncSlider(): void {
+  const max = Math.max(1, result?.tournaments.length ?? 1);
+  minSamplesInput.max = String(max);
+  if (Number(minSamplesInput.value) > max) minSamplesInput.value = String(max);
+  minSamplesValue.textContent = count(Number(minSamplesInput.value));
+}
+
 function reparse(): void {
   result = parseTexts(loadedTexts, screenInput.value, loadedSkipped);
   refreshSelect();
+  syncSlider();
   render();
 }
 
@@ -211,6 +264,10 @@ document.querySelector("#samples")!.addEventListener("click", () => {
   void loadSamples();
 });
 tournamentSelect.addEventListener("change", () => render());
+minSamplesInput.addEventListener("input", () => {
+  minSamplesValue.textContent = count(Number(minSamplesInput.value));
+  render();
+});
 screenInput.addEventListener("change", () => {
   if (loadedTexts.length) reparse();
 });

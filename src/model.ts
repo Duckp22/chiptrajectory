@@ -71,6 +71,39 @@ export function singleSeries(stacks: number[]): SeriesPoint[] {
   return stacks.map((stack, index) => ({ hand: index + 1, stack, samples: 1 }));
 }
 
+export function filterByMinSamples(points: SeriesPoint[], minSamples: number): SeriesPoint[] {
+  const floor = Math.max(1, minSamples);
+  return points.filter((point) => point.samples >= floor);
+}
+
+export function averagePairedChange(curves: number[][]): number | null {
+  let sum = 0;
+  let count = 0;
+  for (const curve of curves) {
+    for (let index = 1; index < curve.length; index += 1) {
+      sum += curve[index] - curve[index - 1];
+      count += 1;
+    }
+  }
+  return count === 0 ? null : sum / count;
+}
+
+export function tournamentAverages(tournaments: Tournament[]): {
+  length: number;
+  threeHanded: number;
+  headsUp: number;
+} {
+  if (tournaments.length === 0) return { length: 0, threeHanded: 0, headsUp: 0 };
+  const length = tournaments.reduce((sum, tournament) => sum + tournament.hands.length, 0) / tournaments.length;
+  const threeHanded =
+    tournaments.reduce(
+      (sum, tournament) => sum + tournament.hands.filter((hand) => hand.playersAtTable === 3).length,
+      0,
+    ) / tournaments.length;
+  const headsUp = tournaments.reduce((sum, tournament) => sum + tournament.huStacks.length, 0) / tournaments.length;
+  return { length, threeHanded, headsUp };
+}
+
 export function summarize(tournaments: Tournament[], skipped: SkippedFile[], notes: string[]): LoadResult {
   const heroes = [...new Set(tournaments.map((tournament) => tournament.hero))];
   return {

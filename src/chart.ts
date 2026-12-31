@@ -12,12 +12,18 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string,
 export function renderChart(
   host: HTMLElement,
   points: SeriesPoint[],
-  options: { title: string; empty: string; xLabel: string },
+  options: { title: string; empty: string; xLabel: string; sampleNote?: string },
 ): void {
   host.replaceChildren();
   const heading = document.createElement("h2");
   heading.textContent = options.title;
   host.append(heading);
+  if (options.sampleNote) {
+    const note = document.createElement("p");
+    note.className = "sample-line";
+    note.textContent = options.sampleNote;
+    host.append(note);
+  }
 
   if (points.length === 0) {
     const empty = document.createElement("p");
@@ -82,7 +88,7 @@ export function renderChart(
     });
     dot.addEventListener("mouseenter", () => {
       tip.hidden = false;
-      tip.textContent = `Hand ${point.hand}: ${formatChips(point.stack)} chips · ${point.samples} tournament${point.samples === 1 ? "" : "s"}`;
+      tip.textContent = `Hand ${point.hand}: ${formatChips(point.stack)} chips · ${point.samples.toLocaleString("en-GB")} tournament${point.samples === 1 ? "" : "s"}`;
     });
     dot.addEventListener("mouseleave", () => {
       tip.hidden = true;

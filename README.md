@@ -10,7 +10,9 @@ Graph the hero chip stack by hand in Spin and Twister tournaments. Hand historie
 
 iPoker histories name the hero in `<nickname>`. PokerStars histories name the hero on the `Dealt to` line. If a file has neither, enter the screen name and the file is read again.
 
-The tournament graph uses hand number in the tournament on x and the hero stack at the start of that hand on y. The heads-up graph is separate and starts at heads-up hand 1, the first hand dealt with two players still seated. The default view averages the loaded tournaments. Pick one tournament to see its own curves.
+The tournament graph uses hand number in the tournament on x and the hero stack at the start of that hand on y. The heads-up graph is separate and starts at heads-up hand 1, the first hand dealt with two players still seated. Each heads-up point averages only the tournaments that reached that heads-up hand, and the chart shows how many tournaments are in the average. The default view averages the loaded tournaments. Pick one tournament to see its own curves.
+
+The minimum-tournaments slider hides average points that fewer tournaments reached. Summary figures include average tournament length, average 3-handed hands, average heads-up hands, and the average hero stack change from one tournament hand to the next.
 
 Files that cannot be parsed are listed and skipped. Cash games and tournaments that are not 3-max Spin or Twister games are not graphed.
 

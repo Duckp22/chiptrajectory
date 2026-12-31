@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseChipAmount } from "../src/chips";
 import { parseHistoryDate } from "../src/dates";
 import { parseTexts } from "../src/load";
-import { averageSeries } from "../src/model";
+import { averagePairedChange, averageSeries, filterByMinSamples, tournamentAverages } from "../src/model";
 import { parseIpoker } from "../src/parse/ipoker";
 import { parsePokerStars } from "../src/parse/pokerstars";
 
@@ -72,5 +72,13 @@ describe("sample load", () => {
     const headsUp = averageSeries(result.tournaments.map((item) => item.huStacks));
     expect(headsUp.map((point) => point.hand)).toEqual([1, 2]);
     expect(headsUp.map((point) => point.stack)).toEqual([750, 712.5]);
+    expect(headsUp.map((point) => point.samples)).toEqual([4, 4]);
+    expect(filterByMinSamples(tournament, 4).map((point) => point.hand)).toEqual([1, 2, 3, 4]);
+
+    const averages = tournamentAverages(result.tournaments);
+    expect(averages.length).toBe(4);
+    expect(averages.threeHanded).toBe(2);
+    expect(averages.headsUp).toBe(2);
+    expect(averagePairedChange(result.tournaments.map((item) => item.stacks))).toBeCloseTo(850 / 12, 5);
   });
 });
