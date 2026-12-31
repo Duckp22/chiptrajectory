@@ -13,7 +13,7 @@ iPoker histories name the hero in `<nickname>`. PokerStars histories name the he
 
 The graph uses tournament hand number on x. One series is the average hero stack on 3-handed hands, and the other is the average hero stack on heads-up hands. For a given hand number, each series averages only the tournaments whose hand at that number was 3-handed or heads-up. The default view averages the loaded tournaments. Pick one tournament to see its own stacks.
 
-The minimum-tournaments slider hides a series point when that hand number has fewer tournaments than the minimum. The same minimum also filters the stack-change figure. The overall stack-change figure stays unfiltered. Summary figures also include average tournament length and the average number of 3-handed and heads-up hands.
+The minimum-tournaments slider hides a series point when that hand number has fewer tournaments than the minimum. The stack-change figures are the average change in the plotted 3H average from one tournament hand to the next. The filtered figure uses only the hand numbers that meet the minimum. The overall figure stays unfiltered. Summary figures also include average tournament length and the average number of 3-handed and heads-up hands.
 
 Files that cannot be parsed are listed and skipped. Cash games and tournaments that are not 3-max Spin or Twister games are not graphed.
 

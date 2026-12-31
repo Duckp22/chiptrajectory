@@ -3,7 +3,7 @@ import { renderChart } from "./chart";
 import { formatAverage, formatSignedChips } from "./chips";
 import { collectUploads, parseTexts, rememberRelativePath, type NamedText } from "./load";
 import {
-  averagePairedChange,
+  averagePlottedChange,
   filterByMinSamples,
   singleStreetSeries,
   streetSeries,
@@ -154,19 +154,16 @@ function render(): void {
   const averaging = !tournament;
   const minSamples = averaging ? Number(minSamplesInput.value) : 1;
   minSamplesInput.disabled = !averaging;
-  const curves = result.tournaments.map((item) => item.stacks);
-  const threePoints = filterByMinSamples(
-    tournament ? singleStreetSeries(tournament, 3) : streetSeries(result.tournaments, 3),
-    minSamples,
-  );
+  const threeSeries = tournament ? singleStreetSeries(tournament, 3) : streetSeries(result.tournaments, 3);
+  const threePoints = filterByMinSamples(threeSeries, minSamples);
   const huPoints = filterByMinSamples(
     tournament ? singleStreetSeries(tournament, 2) : streetSeries(result.tournaments, 2),
     minSamples,
   );
 
   const averages = tournamentAverages(result.tournaments);
-  const stackChange = averagePairedChange(curves);
-  const filteredChange = averagePairedChange(curves, minSamples);
+  const stackChange = averagePlottedChange(threeSeries);
+  const filteredChange = averagePlottedChange(threePoints);
 
   stats.hidden = false;
   stats.innerHTML = [
@@ -185,11 +182,11 @@ function render(): void {
   statsBubbles.innerHTML = `
     <div class="bubble" id="stack-change">
       <b>${changeText(stackChange)}</b>
-      <span>Overall average hero stack change from one tournament hand to the next</span>
+      <span>Overall change in the plotted 3H average from one tournament hand to the next</span>
     </div>
     <div class="bubble" id="stack-change-filtered">
       <b>${changeText(filteredChange)}</b>
-      <span>Filtered average stack change, using hands that meet the minimum of ${count(minSamples)} tournament${minSamples === 1 ? "" : "s"}</span>
+      <span>Filtered change in the plotted 3H average, using hand numbers with at least ${count(minSamples)} tournament${minSamples === 1 ? "" : "s"}</span>
     </div>
   `;
 

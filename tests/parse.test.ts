@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseChipAmount } from "../src/chips";
 import { parseHistoryDate } from "../src/dates";
 import { collectUploads, parseTexts, rememberRelativePath } from "../src/load";
-import { averagePairedChange, averageSeries, filterByMinSamples, streetSeries, tournamentAverages } from "../src/model";
+import { averagePlottedChange, averageSeries, filterByMinSamples, streetSeries, tournamentAverages } from "../src/model";
 import { parseIpoker } from "../src/parse/ipoker";
 import { parsePokerStars } from "../src/parse/pokerstars";
 
@@ -105,12 +105,11 @@ describe("sample load", () => {
     expect(averages.length).toBe(4);
     expect(averages.threeHanded).toBe(2);
     expect(averages.headsUp).toBe(2);
-    expect(averagePairedChange(result.tournaments.map((item) => item.stacks))).toBeCloseTo(850 / 12, 5);
-    expect(averagePairedChange(result.tournaments.map((item) => item.stacks), 1)).toBeCloseTo(850 / 12, 5);
-
     const three = streetSeries(result.tournaments, 3);
     expect(three.map((point) => point.hand)).toEqual([1, 2]);
     expect(three.map((point) => point.stack)).toEqual([500, 517.5]);
+    expect(averagePlottedChange(three)).toBeCloseTo(17.5, 5);
+    expect(averagePlottedChange(filterByMinSamples(three, 4))).toBeCloseTo(17.5, 5);
     const headsUpByHand = streetSeries(result.tournaments, 2);
     expect(headsUpByHand.map((point) => point.hand)).toEqual([3, 4]);
     expect(headsUpByHand.map((point) => point.stack)).toEqual([750, 712.5]);

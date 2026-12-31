@@ -76,18 +76,15 @@ export function filterByMinSamples(points: SeriesPoint[], minSamples: number): S
   return points.filter((point) => point.samples >= floor);
 }
 
-export function averagePairedChange(curves: number[][], minSamples = 1): number | null {
-  const longest = curves.reduce((max, curve) => Math.max(max, curve.length), 0);
-  const reach = Array.from({ length: longest }, (_, index) => curves.filter((curve) => index < curve.length).length);
-  const floor = Math.max(1, minSamples);
+export function averagePlottedChange(points: SeriesPoint[]): number | null {
+  const ordered = [...points].sort((a, b) => a.hand - b.hand);
   let sum = 0;
   let count = 0;
-  for (const curve of curves) {
-    for (let index = 1; index < curve.length; index += 1) {
-      if (reach[index - 1] < floor || reach[index] < floor) continue;
-      sum += curve[index] - curve[index - 1];
-      count += 1;
-    }
+  for (let index = 1; index < ordered.length; index += 1) {
+    const gap = ordered[index].hand - ordered[index - 1].hand;
+    if (gap <= 0) continue;
+    sum += (ordered[index].stack - ordered[index - 1].stack) / gap;
+    count += 1;
   }
   return count === 0 ? null : sum / count;
 }
