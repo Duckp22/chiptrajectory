@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseChipAmount } from "../src/chips";
 import { parseHistoryDate } from "../src/dates";
 import { collectUploads, parseTexts, rememberRelativePath } from "../src/load";
-import { averagePlottedChange, averageSeries, filterByMinSamples, streetSeries, tournamentAverages } from "../src/model";
+import { averagePlottedChange, averageSeries, filterByMinSamples, headsUpMovement, streetSeries, threeHandedMovement, tournamentAverages } from "../src/model";
 import { parseIpoker } from "../src/parse/ipoker";
 import { parsePokerStars } from "../src/parse/pokerstars";
 
@@ -117,5 +117,17 @@ describe("sample load", () => {
     const laterHeadsUp = result.tournaments[0];
     expect(laterHeadsUp.hands.findIndex((hand) => hand.playersAtTable === 2)).toBeGreaterThan(0);
     expect(laterHeadsUp.huStacks[0]).toBe(laterHeadsUp.hands.find((hand) => hand.playersAtTable === 2)?.heroStack);
+
+    const threeMoves = threeHandedMovement(result.tournaments);
+    const expectedThree = result.tournaments.map((item) => item.hands[1].heroStack - item.hands[0].heroStack);
+    expect(threeMoves[0]).toMatchObject({ fromHand: 1, toHand: 2, samples: 4 });
+    expect(threeMoves[0].movement).toBeCloseTo(expectedThree.reduce((sum, value) => sum + value, 0) / 4, 5);
+    expect(threeMoves.every((step) => step.samples === 4)).toBe(true);
+
+    const huMoves = headsUpMovement(result.tournaments);
+    const expectedHu = result.tournaments.map((item) => item.huStacks[1] - item.huStacks[0]);
+    expect(huMoves).toHaveLength(1);
+    expect(huMoves[0]).toMatchObject({ fromHand: 1, toHand: 2, samples: 4 });
+    expect(huMoves[0].movement).toBeCloseTo(expectedHu.reduce((sum, value) => sum + value, 0) / 4, 5);
   });
 });

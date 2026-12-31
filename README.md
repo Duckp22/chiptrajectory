@@ -19,6 +19,8 @@ Both series share one chart. The same x number is a tournament hand for 3H and a
 
 The minimum-tournaments slider hides a point when that series has fewer tournaments than the minimum. After filtering, the HU line still starts at HU hand 1 when enough tournaments reached heads-up. Each stack-change figure names whether it describes the 3H series or the HU series. The filtered figure uses only the hand numbers that meet the minimum. The overall figure stays unfiltered. Summary figures also include average tournament length and the average number of 3-handed and heads-up hands.
 
+A separate table shows the average chip movement between hands. For each step, a tournament contributes the change in its own hero stack from the start of one hand to the start of the next, and the step averages those movements. A 3H step includes only tournaments that played both tournament hands 3-handed. A HU step includes only tournaments that played both heads-up hands. A tournament that did not play both hands is left out, not counted as 0. The slider hides a step when fewer tournaments than the minimum contributed.
+
 Files that cannot be parsed are listed and skipped. Cash games and tournaments that are not 3-max Spin or Twister games are not graphed.
 
 ## Samples

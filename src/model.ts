@@ -1,4 +1,4 @@
-import type { LoadResult, ParsedHand, SeriesPoint, SkippedFile, Tournament } from "./types";
+import type { LoadResult, MovementPoint, ParsedHand, SeriesPoint, SkippedFile, Tournament } from "./types";
 
 function compareHands(a: ParsedHand, b: ParsedHand): number {
   if (a.startedAt != null && b.startedAt != null && a.startedAt !== b.startedAt) {
@@ -104,6 +104,54 @@ export function streetSeries(tournaments: Tournament[], playersAtTable: number):
     if (samples > 0) points.push({ hand: index + 1, stack: sum / samples, samples });
   }
   return points;
+}
+
+function movementFromPairs(pairs: Array<Array<number | null>>): MovementPoint[] {
+  const longest = pairs.reduce((max, pair) => Math.max(max, pair.length), 0);
+  const points: MovementPoint[] = [];
+  for (let index = 0; index < longest; index += 1) {
+    let sum = 0;
+    let samples = 0;
+    for (const pair of pairs) {
+      const movement = pair[index];
+      if (movement == null) continue;
+      sum += movement;
+      samples += 1;
+    }
+    if (samples > 0) {
+      points.push({ fromHand: index + 1, toHand: index + 2, movement: sum / samples, samples });
+    }
+  }
+  return points;
+}
+
+export function threeHandedMovement(tournaments: Tournament[]): MovementPoint[] {
+  return movementFromPairs(
+    tournaments.map((tournament) => {
+      const steps: Array<number | null> = [];
+      for (let index = 1; index < tournament.hands.length; index += 1) {
+        const previous = tournament.hands[index - 1];
+        const next = tournament.hands[index];
+        steps.push(
+          previous.playersAtTable === 3 && next.playersAtTable === 3 ? next.heroStack - previous.heroStack : null,
+        );
+      }
+      return steps;
+    }),
+  );
+}
+
+export function headsUpMovement(tournaments: Tournament[]): MovementPoint[] {
+  return movementFromPairs(
+    tournaments.map((tournament) =>
+      tournament.huStacks.slice(1).map((stack, index) => stack - tournament.huStacks[index]),
+    ),
+  );
+}
+
+export function filterMovement(points: MovementPoint[], minSamples: number): MovementPoint[] {
+  const floor = Math.max(1, minSamples);
+  return points.filter((point) => point.samples >= floor);
 }
 
 export function singleStreetSeries(tournament: Tournament, playersAtTable: number): SeriesPoint[] {

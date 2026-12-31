@@ -42,3 +42,10 @@ export interface SeriesPoint {
   stack: number;
   samples: number;
 }
+
+export interface MovementPoint {
+  fromHand: number;
+  toHand: number;
+  movement: number;
+  samples: number;
+}

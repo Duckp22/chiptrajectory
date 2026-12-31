@@ -6,12 +6,15 @@ import {
   averagePlottedChange,
   averageSeries,
   filterByMinSamples,
+  filterMovement,
+  headsUpMovement,
+  threeHandedMovement,
   singleSeries,
   singleStreetSeries,
   streetSeries,
   tournamentAverages,
 } from "./model";
-import type { LoadResult } from "./types";
+import type { LoadResult, MovementPoint } from "./types";
 
 const SAMPLE_FILES = [
   "/fixtures/ipoker/twister-win.xml",
@@ -50,7 +53,7 @@ app.innerHTML = `
       </label>
     </div>
     <div class="slider-row">
-      <label for="min-samples">Minimum tournaments before a hand number is shown</label>
+      <label for="min-samples">Minimum tournaments before a hand or movement step is shown</label>
       <input id="min-samples" type="range" min="1" max="1" value="1" />
       <strong id="min-samples-value">1</strong>
     </div>
@@ -59,6 +62,7 @@ app.innerHTML = `
     <section class="charts">
       <article class="chart" id="tourney-chart"></article>
     </section>
+    <section class="movement" id="movement" hidden></section>
     <section class="method" id="method">
       <h2>How the average hero stack is calculated</h2>
       <h3>3H series</h3>
@@ -66,6 +70,9 @@ app.innerHTML = `
       <h3>HU series</h3>
       <p>The x value is the heads-up hand number inside the tournament. HU hand 1 is the first hand dealt with two players left, even if that was tournament hand 8 or 12. HU hand 2 is the next heads-up hand, and so on. A point uses only tournaments that reached that heads-up hand. The stack is the hero stack at the start of that heads-up hand. The point is the average of those stacks: their sum divided by the number of tournaments included. The slider removes the point when fewer tournaments than the minimum reached that heads-up hand. If enough tournaments reached heads-up, the HU line still starts at HU hand 1.</p>
       <p>The two series share one chart. The same x number is a tournament hand for the 3H line and a heads-up hand for the HU line. The HU line is not plotted against tournament hand number.</p>
+      <h3>Average chip movement between hands</h3>
+      <p>This is separate from the average stack. For each step, a tournament contributes the change in its own hero stack from the start of one hand to the start of the next. If the stack is 500 at hand 1 and 550 at hand 2, that tournament contributes +50 for the step from hand 1 to hand 2. The step is the average of those movements.</p>
+      <p>A 3H step from tournament hand N to tournament hand N+1 includes only tournaments that played both of those hands 3-handed. A HU step from heads-up hand N to heads-up hand N+1 includes only tournaments that played both of those heads-up hands. A tournament that did not play both hands is left out of that step. It is not counted as 0. The slider hides a step when fewer tournaments than the minimum contributed.</p>
     </section>
     <section class="messages" id="messages"></section>
   </main>
@@ -77,6 +84,7 @@ const messages = document.querySelector<HTMLElement>("#messages")!;
 const tournamentSelect = document.querySelector<HTMLSelectElement>("#tournament")!;
 const screenInput = document.querySelector<HTMLInputElement>("#screen")!;
 const tourneyChart = document.querySelector<HTMLElement>("#tourney-chart")!;
+const movementSection = document.querySelector<HTMLElement>("#movement")!;
 const THREE_COLOR = "#7aa2f7";
 const HU_COLOR = "#bb9af7";
 const statsBubbles = document.querySelector<HTMLElement>("#bubbles")!;
@@ -151,6 +159,8 @@ function render(): void {
   if (!result) {
     stats.hidden = true;
     statsBubbles.hidden = true;
+    movementSection.hidden = true;
+    movementSection.replaceChildren();
     renderChart(tourneyChart, [], {
       title: "Average Hero Stack by Hand Number",
       empty: "Load histories to see the average hero stack by hand.",
@@ -211,6 +221,13 @@ function render(): void {
     </div>
   `;
 
+  const threeMoves = filterMovement(
+    threeHandedMovement(tournament ? [tournament] : result.tournaments),
+    minSamples,
+  );
+  const huMoves = filterMovement(headsUpMovement(tournament ? [tournament] : result.tournaments), minSamples);
+  renderMovement(threeMoves, huMoves, minSamples);
+
   renderChart(
     tourneyChart,
     [
@@ -250,6 +267,46 @@ function render(): void {
     }
     messages.append(heading, list);
   }
+}
+
+function renderMovement(threeMoves: MovementPoint[], huMoves: MovementPoint[], minSamples: number): void {
+  movementSection.hidden = false;
+  const steps = [...new Set([...threeMoves, ...huMoves].map((point) => point.fromHand))].sort((a, b) => a - b);
+  const threeByHand = new Map(threeMoves.map((point) => [point.fromHand, point]));
+  const huByHand = new Map(huMoves.map((point) => [point.fromHand, point]));
+  const rows = steps
+    .map((fromHand) => {
+      const three = threeByHand.get(fromHand);
+      const hu = huByHand.get(fromHand);
+      return `<tr>
+        <td>${fromHand} to ${fromHand + 1}</td>
+        <td data-series="three" data-from="${fromHand}" data-movement="${three ? three.movement : ""}" data-samples="${three ? three.samples : ""}">${three ? changeText(three.movement) : "—"}</td>
+        <td>${three ? count(three.samples) : "—"}</td>
+        <td data-series="hu" data-from="${fromHand}" data-movement="${hu ? hu.movement : ""}" data-samples="${hu ? hu.samples : ""}">${hu ? changeText(hu.movement) : "—"}</td>
+        <td>${hu ? count(hu.samples) : "—"}</td>
+      </tr>`;
+    })
+    .join("");
+  movementSection.innerHTML = `
+    <h2>Average chip movement between hands</h2>
+    <p>Each step averages the hero’s own stack change from the start of one hand to the start of the next. A tournament that did not play both hands is left out. Steps with fewer than ${count(minSamples)} tournament${minSamples === 1 ? "" : "s"} are hidden.</p>
+    ${
+      rows
+        ? `<table>
+      <thead>
+        <tr>
+          <th>Step</th>
+          <th>3H movement</th>
+          <th>3H tournaments</th>
+          <th>HU movement</th>
+          <th>HU tournaments</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`
+        : `<p class="empty">No movement steps meet the minimum tournament count.</p>`
+    }
+  `;
 }
 
 function refreshSelect(): void {
