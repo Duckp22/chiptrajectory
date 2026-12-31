@@ -1,0 +1,8 @@
+PokerStars Hand #300000000099: Hold'em No Limit ($0.01/$0.02 USD) - 2026/09/24 16:00:00 ET
+Table 'Cash 1' 6-max Seat #1 is the button
+Seat 1: SampleHero ($2 in chips)
+Seat 2: VillainZ ($2 in chips)
+*** HOLE CARDS ***
+Dealt to SampleHero [Ah Ad]
+*** SUMMARY ***
+Total pot $0.03 | Rake $0
