@@ -11,9 +11,13 @@ Graph the hero chip stack by hand in Spin and Twister tournaments. Hand historie
 
 iPoker histories name the hero in `<nickname>`. PokerStars histories name the hero on the `Dealt to` line. If a file has neither, enter the screen name and the file is read again.
 
-The graph uses tournament hand number on x. One series is the average hero stack on 3-handed hands, and the other is the average hero stack on heads-up hands. For a given hand number, each series averages only the tournaments whose hand at that number was 3-handed or heads-up. The default view averages the loaded tournaments. Pick one tournament to see its own stacks.
+The 3H series uses tournament hand number. Hand 1 is the first hand of the tournament. A 3H point averages the hero stack at the start of that tournament hand, only across tournaments whose hand at that number was 3-handed.
 
-The minimum-tournaments slider hides a series point when that hand number has fewer tournaments than the minimum. The stack-change figures are the average change in the plotted 3H average from one tournament hand to the next. The filtered figure uses only the hand numbers that meet the minimum. The overall figure stays unfiltered. Summary figures also include average tournament length and the average number of 3-handed and heads-up hands.
+The HU series uses heads-up hand number inside the tournament. HU hand 1 is the first hand dealt with two players left, even if that was a later tournament hand. A HU point averages the hero stack at the start of that heads-up hand, only across tournaments that reached that heads-up hand. The HU line starts at HU hand 1.
+
+Both series share one chart. The same x number is a tournament hand for 3H and a heads-up hand for HU. The default view averages the loaded tournaments. Pick one tournament to see its own stacks.
+
+The minimum-tournaments slider hides a point when that series has fewer tournaments than the minimum. After filtering, the HU line still starts at HU hand 1 when enough tournaments reached heads-up. Each stack-change figure names whether it describes the 3H series or the HU series. The filtered figure uses only the hand numbers that meet the minimum. The overall figure stays unfiltered. Summary figures also include average tournament length and the average number of 3-handed and heads-up hands.
 
 Files that cannot be parsed are listed and skipped. Cash games and tournaments that are not 3-max Spin or Twister games are not graphed.
 

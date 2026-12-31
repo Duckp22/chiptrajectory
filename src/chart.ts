@@ -18,13 +18,19 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string,
 export function renderChart(
   host: HTMLElement,
   series: ChartSeries[],
-  options: { title: string; empty: string },
+  options: { title: string; empty: string; axisNote?: string },
 ): void {
   host.replaceChildren();
   const heading = document.createElement("h2");
   heading.className = "chart-title";
   heading.textContent = options.title;
   host.append(heading);
+  if (options.axisNote) {
+    const note = document.createElement("p");
+    note.className = "axis-note";
+    note.textContent = options.axisNote;
+    host.append(note);
+  }
 
   const visible = series.filter((item) => item.points.length > 0);
   if (visible.length === 0) {
@@ -90,10 +96,15 @@ export function renderChart(
         cy: String(cy),
         r: ordered.length > 28 ? "2.6" : "3.6",
         fill: item.color,
+        "data-series": item.key,
+        "data-hand": String(point.hand),
+        "data-stack": String(point.stack),
+        "data-samples": String(point.samples),
       });
       dot.addEventListener("mouseenter", () => {
         tip.hidden = false;
-        tip.textContent = `${item.label} hand ${point.hand}: ${Math.round(point.stack)} · ${point.samples.toLocaleString("en-GB")} tournament${point.samples === 1 ? "" : "s"}`;
+        const handName = item.key === "hu" ? "HU hand" : "3H tournament hand";
+        tip.textContent = `${handName} ${point.hand}: ${Math.round(point.stack)} · ${point.samples.toLocaleString("en-GB")} tournament${point.samples === 1 ? "" : "s"}`;
       });
       dot.addEventListener("mouseleave", () => {
         tip.hidden = true;

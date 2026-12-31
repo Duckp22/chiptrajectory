@@ -4,7 +4,9 @@ import { formatAverage, formatSignedChips } from "./chips";
 import { collectUploads, parseTexts, rememberRelativePath, type NamedText } from "./load";
 import {
   averagePlottedChange,
+  averageSeries,
   filterByMinSamples,
+  singleSeries,
   singleStreetSeries,
   streetSeries,
   tournamentAverages,
@@ -56,6 +58,14 @@ app.innerHTML = `
     <section class="bubbles" id="bubbles" hidden></section>
     <section class="charts">
       <article class="chart" id="tourney-chart"></article>
+    </section>
+    <section class="method" id="method">
+      <h2>How the average hero stack is calculated</h2>
+      <h3>3H series</h3>
+      <p>The x value is the tournament hand number. Hand 1 is the first hand of the tournament. A point uses only tournaments whose hand at that tournament hand number was 3-handed. The stack is the hero stack at the start of that hand. The point is the average of those stacks: their sum divided by the number of tournaments included. The slider removes the point when fewer tournaments than the minimum were 3-handed at that tournament hand.</p>
+      <h3>HU series</h3>
+      <p>The x value is the heads-up hand number inside the tournament. HU hand 1 is the first hand dealt with two players left, even if that was tournament hand 8 or 12. HU hand 2 is the next heads-up hand, and so on. A point uses only tournaments that reached that heads-up hand. The stack is the hero stack at the start of that heads-up hand. The point is the average of those stacks: their sum divided by the number of tournaments included. The slider removes the point when fewer tournaments than the minimum reached that heads-up hand. If enough tournaments reached heads-up, the HU line still starts at HU hand 1.</p>
+      <p>The two series share one chart. The same x number is a tournament hand for the 3H line and a heads-up hand for the HU line. The HU line is not plotted against tournament hand number.</p>
     </section>
     <section class="messages" id="messages"></section>
   </main>
@@ -142,8 +152,9 @@ function render(): void {
     stats.hidden = true;
     statsBubbles.hidden = true;
     renderChart(tourneyChart, [], {
-      title: "Average Hero Stack by Tournament Hand #",
+      title: "Average Hero Stack by Hand Number",
       empty: "Load histories to see the average hero stack by hand.",
+      axisNote: "3H uses tournament hand number. HU uses heads-up hand number, starting at HU hand 1.",
     });
     messages.replaceChildren();
     return;
@@ -155,15 +166,17 @@ function render(): void {
   const minSamples = averaging ? Number(minSamplesInput.value) : 1;
   minSamplesInput.disabled = !averaging;
   const threeSeries = tournament ? singleStreetSeries(tournament, 3) : streetSeries(result.tournaments, 3);
+  const huSeries = tournament
+    ? singleSeries(tournament.huStacks)
+    : averageSeries(result.tournaments.map((item) => item.huStacks));
   const threePoints = filterByMinSamples(threeSeries, minSamples);
-  const huPoints = filterByMinSamples(
-    tournament ? singleStreetSeries(tournament, 2) : streetSeries(result.tournaments, 2),
-    minSamples,
-  );
+  const huPoints = filterByMinSamples(huSeries, minSamples);
 
   const averages = tournamentAverages(result.tournaments);
   const stackChange = averagePlottedChange(threeSeries);
   const filteredChange = averagePlottedChange(threePoints);
+  const huStackChange = averagePlottedChange(huSeries);
+  const huFilteredChange = averagePlottedChange(huPoints);
 
   stats.hidden = false;
   stats.innerHTML = [
@@ -182,11 +195,19 @@ function render(): void {
   statsBubbles.innerHTML = `
     <div class="bubble" id="stack-change">
       <b>${changeText(stackChange)}</b>
-      <span>Overall change in the plotted 3H average from one tournament hand to the next</span>
+      <span>3H overall change in the plotted 3H average from one tournament hand to the next</span>
     </div>
     <div class="bubble" id="stack-change-filtered">
       <b>${changeText(filteredChange)}</b>
-      <span>Filtered change in the plotted 3H average, using hand numbers with at least ${count(minSamples)} tournament${minSamples === 1 ? "" : "s"}</span>
+      <span>3H filtered change in the plotted 3H average, using tournament hands with at least ${count(minSamples)} tournament${minSamples === 1 ? "" : "s"}</span>
+    </div>
+    <div class="bubble" id="hu-stack-change">
+      <b>${changeText(huStackChange)}</b>
+      <span>HU overall change in the plotted HU average from one heads-up hand to the next</span>
+    </div>
+    <div class="bubble" id="hu-stack-change-filtered">
+      <b>${changeText(huFilteredChange)}</b>
+      <span>HU filtered change in the plotted HU average, using heads-up hands with at least ${count(minSamples)} tournament${minSamples === 1 ? "" : "s"}</span>
     </div>
   `;
 
@@ -197,8 +218,9 @@ function render(): void {
       { key: "hu", label: "HU", color: HU_COLOR, points: huPoints },
     ],
     {
-      title: "Average Hero Stack by Tournament Hand #",
+      title: "Average Hero Stack by Hand Number",
       empty: "No hands meet the minimum tournament count.",
+      axisNote: "3H uses tournament hand number. HU uses heads-up hand number, starting at HU hand 1.",
     },
   );
 

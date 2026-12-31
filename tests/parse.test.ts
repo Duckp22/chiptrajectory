@@ -110,8 +110,12 @@ describe("sample load", () => {
     expect(three.map((point) => point.stack)).toEqual([500, 517.5]);
     expect(averagePlottedChange(three)).toBeCloseTo(17.5, 5);
     expect(averagePlottedChange(filterByMinSamples(three, 4))).toBeCloseTo(17.5, 5);
-    const headsUpByHand = streetSeries(result.tournaments, 2);
-    expect(headsUpByHand.map((point) => point.hand)).toEqual([3, 4]);
+    const headsUpByHand = averageSeries(result.tournaments.map((item) => item.huStacks));
+    expect(headsUpByHand.map((point) => point.hand)).toEqual([1, 2]);
     expect(headsUpByHand.map((point) => point.stack)).toEqual([750, 712.5]);
+    expect(headsUpByHand.map((point) => point.samples)).toEqual([4, 4]);
+    const laterHeadsUp = result.tournaments[0];
+    expect(laterHeadsUp.hands.findIndex((hand) => hand.playersAtTable === 2)).toBeGreaterThan(0);
+    expect(laterHeadsUp.huStacks[0]).toBe(laterHeadsUp.hands.find((hand) => hand.playersAtTable === 2)?.heroStack);
   });
 });
