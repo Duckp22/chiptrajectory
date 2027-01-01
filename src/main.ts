@@ -170,7 +170,7 @@ function render(): void {
     movementSection.hidden = true;
     movementSection.replaceChildren();
     renderChart(tourneyChart, [], {
-      title: "Average Hero Stack by Hand Number",
+      title: "Average Hero Stack by Tournament Hand #",
       empty: "Load histories to see the average hero stack by hand.",
       axisNote: "3H uses tournament hand number. HU uses heads-up hand number, starting at HU hand 1. Cohort lines keep finished tournaments in the average.",
     });
@@ -248,7 +248,7 @@ function render(): void {
       { key: "hu-cohort", label: "HU cohort", color: HU_COHORT_COLOR, points: huCohortPoints },
     ],
     {
-      title: "Average Hero Stack by Hand Number",
+      title: "Average Hero Stack by Tournament Hand #",
       empty: "No hands meet the minimum tournament count.",
       axisNote: "3H uses tournament hand number. HU uses heads-up hand number, starting at HU hand 1. Cohort lines keep finished tournaments in the average.",
     },
