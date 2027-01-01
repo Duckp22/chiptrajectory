@@ -1,0 +1,71 @@
+PokerStars Hand #300000000001: Tournament #4000000001, $0.23+$0.02 USD Hold'em No Limit - Level I (10/20) - 2026/09/24 14:00:00 ET [2026/09/24 14:00:00 ET]
+Table '4000000001 1' 3-max Seat #1 is the button
+Seat 1: VillainE (500 in chips)
+Seat 2: SampleHero (500 in chips)
+Seat 3: VillainF (500 in chips)
+SampleHero: posts small blind 10
+VillainF: posts big blind 20
+*** HOLE CARDS ***
+Dealt to SampleHero [Ah Kd]
+VillainE: folds
+SampleHero: raises 20 to 40
+VillainF: folds
+Uncalled bet (20) returned to SampleHero
+SampleHero collected 40 from pot
+*** SUMMARY ***
+Total pot 40 | Rake 0
+Seat 1: VillainE (button) folded before Flop (didn't bet)
+Seat 2: SampleHero (small blind) collected (40)
+Seat 3: VillainF (big blind) folded before Flop
+
+PokerStars Hand #300000000002: Tournament #4000000001, $0.23+$0.02 USD Hold'em No Limit - Level I (10/20) - 2026/09/24 14:01:00 ET [2026/09/24 14:01:00 ET]
+Table '4000000001 1' 3-max Seat #2 is the button
+Seat 1: VillainE (520 in chips)
+Seat 2: SampleHero (480 in chips)
+Seat 3: VillainF (500 in chips)
+VillainF: posts small blind 10
+VillainE: posts big blind 20
+*** HOLE CARDS ***
+Dealt to SampleHero [Qc Qd]
+SampleHero: folds
+VillainF: folds
+Uncalled bet (10) returned to VillainE
+VillainE collected 30 from pot
+*** SUMMARY ***
+Total pot 30 | Rake 0
+Seat 1: VillainE (big blind) collected (30)
+Seat 2: SampleHero (button) folded before Flop (didn't bet)
+Seat 3: VillainF (small blind) folded before Flop
+
+PokerStars Hand #300000000003: Tournament #4000000001, $0.23+$0.02 USD Hold'em No Limit - Level II (15/30) - 2026/09/24 14:02:00 ET [2026/09/24 14:02:00 ET]
+Table '4000000001 1' 3-max Seat #1 is the button
+Seat 1: VillainE (740 in chips)
+Seat 2: SampleHero (760 in chips)
+VillainE: posts small blind 15
+SampleHero: posts big blind 30
+*** HOLE CARDS ***
+Dealt to SampleHero [As Kh]
+SampleHero: raises 60 to 90
+VillainE: folds
+Uncalled bet (60) returned to SampleHero
+SampleHero collected 60 from pot
+*** SUMMARY ***
+Total pot 60 | Rake 0
+Seat 1: VillainE (small blind) folded before Flop
+Seat 2: SampleHero (big blind) collected (60)
+
+PokerStars Hand #300000000004: Tournament #4000000001, $0.23+$0.02 USD Hold'em No Limit - Level II (15/30) - 2026/09/24 14:03:00 ET [2026/09/24 14:03:00 ET]
+Table '4000000001 1' 3-max Seat #2 is the button
+Seat 1: VillainE (600 in chips)
+Seat 2: SampleHero (900 in chips)
+SampleHero: posts small blind 15
+VillainE: posts big blind 30
+*** HOLE CARDS ***
+Dealt to SampleHero [2c 7d]
+SampleHero: folds
+Uncalled bet (15) returned to VillainE
+VillainE collected 30 from pot
+*** SUMMARY ***
+Total pot 30 | Rake 0
+Seat 1: VillainE (big blind) collected (30)
+Seat 2: SampleHero (button) folded before Flop

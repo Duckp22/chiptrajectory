@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session sessioncode="9000000011">
+<general>
+<client_version>26.7.1.23</client_version>
+<mode>real</mode>
+<gametype>Holdem NL</gametype>
+<tablename>Twister €5 SNG, 5000000012</tablename>
+<tournamentcode>5000000011</tournamentcode>
+<tournamentname>Twister €5 SNG</tournamentname>
+<buyin>€0 + €0.35 + €4.65</buyin>
+<totalbuyin>€5</totalbuyin>
+<rewarddrawn>€10</rewarddrawn>
+<tournamentcurrency>EUR</tournamentcurrency>
+<currency>EUR</currency>
+<nickname>SampleHero</nickname>
+<gamecount>4</gamecount>
+<startdate>09-24-2026 19:00:00</startdate>
+<place>2</place>
+<win>€0</win>
+<tablesize>3</tablesize>
+</general>
+<game gamecode="8000000011"><general>
+<startdate>09-24-2026 19:00:12</startdate>
+<round>1</round>
+<failsafecounter/>
+<players><player seat="3" name="VillainC" chips="500" dealer="1" win="60" bet="20" muck="0" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000012"/>
+<player seat="6" name="VillainD" chips="500" dealer="0" win="0" bet="0" muck="1" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000013"/>
+<player seat="10" name="SampleHero" chips="500" dealer="0" win="0" bet="20" muck="1" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000011"/>
+</players>
+</general>
+<round no="0"><action no="1" player="VillainD" type="1" sum="10"/>
+<action no="2" player="SampleHero" type="2" sum="20"/>
+</round>
+</game>
+<game gamecode="8000000012"><general>
+<startdate>09-24-2026 19:01:00</startdate>
+<round>1</round>
+<failsafecounter/>
+<players><player seat="3" name="VillainC" chips="560" dealer="0" win="0" bet="0" muck="1" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000012"/>
+<player seat="6" name="VillainD" chips="500" dealer="1" win="0" bet="500" muck="1" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000013"/>
+<player seat="10" name="SampleHero" chips="440" dealer="0" win="260" bet="40" muck="0" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000011"/>
+</players>
+</general>
+<round no="0"><action no="1" player="SampleHero" type="1" sum="10"/>
+<action no="2" player="VillainC" type="2" sum="20"/>
+</round>
+</game>
+<game gamecode="8000000013"><general>
+<startdate>09-24-2026 19:02:00</startdate>
+<round>1</round>
+<failsafecounter/>
+<players><player seat="3" name="VillainC" chips="800" dealer="1" win="350" bet="100" muck="0" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000012"/>
+<player seat="10" name="SampleHero" chips="700" dealer="0" win="0" bet="350" muck="1" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000011"/>
+</players>
+</general>
+<round no="0"><action no="1" player="SampleHero" type="1" sum="10"/>
+<action no="2" player="VillainC" type="2" sum="20"/>
+</round>
+</game>
+<game gamecode="8000000014"><general>
+<startdate>09-24-2026 19:03:00</startdate>
+<round>1</round>
+<failsafecounter/>
+<players><player seat="3" name="VillainC" chips="1,150" dealer="0" win="350" bet="0" muck="0" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000012"/>
+<player seat="10" name="SampleHero" chips="350" dealer="1" win="0" bet="350" muck="1" rebuy="0" addon="0" merge="0" rebuychips="0" reg_code="9000000011"/>
+</players>
+</general>
+<round no="0"><action no="1" player="VillainC" type="1" sum="10"/>
+<action no="2" player="SampleHero" type="2" sum="20"/>
+</round>
+</game>
+</session>
