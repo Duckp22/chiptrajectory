@@ -8,6 +8,7 @@ export interface ParsedHand {
   startedAt: number | null;
   hero: string;
   heroStack: number;
+  heroEndStack: number;
   playersAtTable: number;
   sourceFile: string;
 }

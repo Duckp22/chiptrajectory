@@ -97,9 +97,19 @@ export function parseIpoker(text: string, sourceFile: string, screenName: string
         startedAt: parseHistoryDate(tagText(gameGeneral, "startdate")) ?? parseHistoryDate(sessionDate),
         hero,
         heroStack: stack,
+        heroEndStack: stack,
         playersAtTable: game.players.length,
         sourceFile,
       });
+    }
+
+    const sessionHands = hands.filter((hand) => hand.tournamentId === tournamentId && hand.sourceFile === sourceFile);
+    const chipTotal = parsedGames[0]?.players.reduce((sum, player) => sum + (parseChipAmount(player.chips) ?? 0), 0) ?? 0;
+    const place = Number(tagText(header, "place"));
+    for (let index = 0; index < sessionHands.length; index += 1) {
+      const next = sessionHands[index + 1];
+      if (next) sessionHands[index].heroEndStack = next.heroStack;
+      else sessionHands[index].heroEndStack = place === 1 ? chipTotal : 0;
     }
   }
 

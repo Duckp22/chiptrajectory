@@ -154,6 +154,54 @@ export function filterMovement(points: MovementPoint[], minSamples: number): Mov
   return points.filter((point) => point.samples >= floor);
 }
 
+function threeHandedExitStack(tournament: Tournament): number {
+  let lastThree = -1;
+  for (let index = 0; index < tournament.hands.length; index += 1) {
+    if (tournament.hands[index].playersAtTable === 3) lastThree = index;
+  }
+  if (lastThree < 0) return tournament.hands[0]?.heroEndStack ?? 0;
+  const next = tournament.hands[lastThree + 1];
+  if (next) return next.heroStack;
+  return tournament.hands[lastThree].heroEndStack;
+}
+
+function headsUpExitStack(tournament: Tournament): number {
+  for (let index = tournament.hands.length - 1; index >= 0; index -= 1) {
+    if (tournament.hands[index].playersAtTable === 2) return tournament.hands[index].heroEndStack;
+  }
+  return 0;
+}
+
+export function threeHandedCohortSeries(tournaments: Tournament[]): SeriesPoint[] {
+  if (tournaments.length === 0) return [];
+  const longest = tournaments.reduce((max, tournament) => Math.max(max, tournament.hands.length), 0);
+  const points: SeriesPoint[] = [];
+  for (let index = 0; index < longest; index += 1) {
+    let sum = 0;
+    for (const tournament of tournaments) {
+      const hand = tournament.hands[index];
+      sum += hand && hand.playersAtTable === 3 ? hand.heroStack : threeHandedExitStack(tournament);
+    }
+    points.push({ hand: index + 1, stack: sum / tournaments.length, samples: tournaments.length });
+  }
+  return points;
+}
+
+export function headsUpCohortSeries(tournaments: Tournament[]): SeriesPoint[] {
+  const cohort = tournaments.filter((tournament) => tournament.huStacks.length > 0);
+  if (cohort.length === 0) return [];
+  const longest = cohort.reduce((max, tournament) => Math.max(max, tournament.huStacks.length), 0);
+  const points: SeriesPoint[] = [];
+  for (let index = 0; index < longest; index += 1) {
+    let sum = 0;
+    for (const tournament of cohort) {
+      sum += index < tournament.huStacks.length ? tournament.huStacks[index] : headsUpExitStack(tournament);
+    }
+    points.push({ hand: index + 1, stack: sum / cohort.length, samples: cohort.length });
+  }
+  return points;
+}
+
 export function singleStreetSeries(tournament: Tournament, playersAtTable: number): SeriesPoint[] {
   return tournament.hands.flatMap((hand, index) =>
     hand.playersAtTable === playersAtTable ? [{ hand: index + 1, stack: hand.heroStack, samples: 1 }] : [],

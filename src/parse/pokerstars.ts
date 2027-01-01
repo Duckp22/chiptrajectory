@@ -27,6 +27,54 @@ function splitHands(text: string): string[] {
     .filter((part) => part.startsWith("PokerStars"));
 }
 
+function chipToken(raw: string): number | null {
+  return parseChipAmount(raw.replace(/[$€£]/g, ""));
+}
+
+function pokerStarsEndStack(block: string, hero: string, startStack: number): number {
+  let invested = 0;
+  let street = 0;
+  let collected = 0;
+  const escaped = hero.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const action = new RegExp(`^${escaped}: (.*)$`);
+  for (const line of block.split("\n")) {
+    if (line.startsWith("*** FLOP") || line.startsWith("*** TURN") || line.startsWith("*** RIVER")) {
+      street = 0;
+      continue;
+    }
+    if (line.startsWith("***")) continue;
+    const returned = line.match(new RegExp(`^Uncalled bet \\(([^)]+)\\) returned to ${escaped}$`));
+    if (returned) {
+      const amount = chipToken(returned[1]) ?? 0;
+      invested -= amount;
+      street -= amount;
+      continue;
+    }
+    const collectedLine = line.match(new RegExp(`^${escaped} collected ([^ ]+) from`));
+    if (collectedLine) {
+      collected += chipToken(collectedLine[1]) ?? 0;
+      continue;
+    }
+    const acted = line.match(action);
+    if (!acted) continue;
+    const text = acted[1];
+    const raise = text.match(/raises .* to ([^\s]+)/);
+    const add = text.match(/^(?:posts (?:the ante|small blind|big blind|small & big blinds)|calls|bets) ([^\s]+)/);
+    if (raise) {
+      const to = chipToken(raise[1]);
+      if (to == null) continue;
+      invested += to - street;
+      street = to;
+    } else if (add) {
+      const amount = chipToken(add[1]);
+      if (amount == null) continue;
+      invested += amount;
+      street += amount;
+    }
+  }
+  return Math.max(0, startStack - invested + collected);
+}
+
 function heroFromHands(blocks: string[], screenName: string): string | null {
   const counts = new Map<string, number>();
   for (const block of blocks) {
@@ -97,9 +145,23 @@ export function parsePokerStars(text: string, sourceFile: string, screenName: st
       startedAt: parseHistoryDate(et?.[1] ?? header[3]),
       hero,
       heroStack: heroSeat.stack,
+      heroEndStack: pokerStarsEndStack(block, hero, heroSeat.stack),
       playersAtTable: seats.length,
       sourceFile,
     });
+  }
+
+  const byTournament = new Map<string, ParsedHand[]>();
+  for (const hand of hands) {
+    const list = byTournament.get(hand.tournamentId) ?? [];
+    list.push(hand);
+    byTournament.set(hand.tournamentId, list);
+  }
+  for (const list of byTournament.values()) {
+    list.sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0) || (a.handId < b.handId ? -1 : 1));
+    for (let index = 0; index < list.length - 1; index += 1) {
+      list[index].heroEndStack = list[index + 1].heroStack;
+    }
   }
 
   if (hands.length === 0) {

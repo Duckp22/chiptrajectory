@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseChipAmount } from "../src/chips";
 import { parseHistoryDate } from "../src/dates";
 import { collectUploads, parseTexts, rememberRelativePath } from "../src/load";
-import { averagePlottedChange, averageSeries, filterByMinSamples, headsUpMovement, streetSeries, threeHandedMovement, tournamentAverages } from "../src/model";
+import { averagePlottedChange, averageSeries, filterByMinSamples, headsUpCohortSeries, headsUpMovement, streetSeries, threeHandedCohortSeries, threeHandedMovement, tournamentAverages } from "../src/model";
 import { parseIpoker } from "../src/parse/ipoker";
 import { parsePokerStars } from "../src/parse/pokerstars";
 
@@ -28,6 +28,7 @@ describe("iPoker parser", () => {
     expect(parsed.skippedReason).toBeNull();
     expect(parsed.hero).toBe("SampleHero");
     expect(parsed.hands.map((hand) => hand.heroStack)).toEqual([500, 620, 900, 1100]);
+    expect(parsed.hands.map((hand) => hand.heroEndStack)).toEqual([620, 900, 1100, 1500]);
     expect(parsed.hands.map((hand) => hand.playersAtTable)).toEqual([3, 3, 2, 2]);
   });
 
@@ -44,6 +45,7 @@ describe("PokerStars parser", () => {
     const parsed = parsePokerStars(fixture("pokerstars/spin-win.txt"), "spin-win.txt", "");
     expect(parsed.hero).toBe("SampleHero");
     expect(parsed.hands.map((hand) => hand.heroStack)).toEqual([500, 480, 760, 900]);
+    expect(parsed.hands.map((hand) => hand.heroEndStack)).toEqual([480, 760, 900, 885]);
     expect(parsed.hands.map((hand) => hand.playersAtTable)).toEqual([3, 3, 2, 2]);
   });
 });
@@ -117,6 +119,17 @@ describe("sample load", () => {
     const laterHeadsUp = result.tournaments[0];
     expect(laterHeadsUp.hands.findIndex((hand) => hand.playersAtTable === 2)).toBeGreaterThan(0);
     expect(laterHeadsUp.huStacks[0]).toBe(laterHeadsUp.hands.find((hand) => hand.playersAtTable === 2)?.heroStack);
+
+    const threeCohort = threeHandedCohortSeries(result.tournaments);
+    expect(threeCohort.every((point) => point.samples === 4)).toBe(true);
+    expect(threeCohort[0].stack).toBe(500);
+    const huCohort = headsUpCohortSeries(result.tournaments);
+    expect(huCohort.every((point) => point.samples === 4)).toBe(true);
+    expect(huCohort[0].stack).toBe(750);
+    const finished = result.tournaments.find((item) => item.hands.at(-1)?.heroEndStack === 0);
+    expect(finished?.hands.at(-1)?.heroEndStack).toBe(0);
+    const won = result.tournaments.find((item) => item.hands.at(-1)?.heroEndStack === 1500);
+    expect(won?.hands.at(-1)?.heroEndStack).toBe(1500);
 
     const threeMoves = threeHandedMovement(result.tournaments);
     const expectedThree = result.tournaments.map((item) => item.hands[1].heroStack - item.hands[0].heroStack);

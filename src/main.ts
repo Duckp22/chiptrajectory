@@ -7,7 +7,9 @@ import {
   averageSeries,
   filterByMinSamples,
   filterMovement,
+  headsUpCohortSeries,
   headsUpMovement,
+  threeHandedCohortSeries,
   threeHandedMovement,
   singleSeries,
   singleStreetSeries,
@@ -53,7 +55,7 @@ app.innerHTML = `
       </label>
     </div>
     <div class="slider-row">
-      <label for="min-samples">Minimum tournaments before a hand or movement step is shown</label>
+      <label for="min-samples">Minimum tournaments before a hand, cohort line, or movement step is shown</label>
       <input id="min-samples" type="range" min="1" max="1" value="1" />
       <strong id="min-samples-value">1</strong>
     </div>
@@ -70,6 +72,10 @@ app.innerHTML = `
       <h3>HU series</h3>
       <p>The x value is the heads-up hand number inside the tournament. HU hand 1 is the first hand dealt with two players left, even if that was tournament hand 8 or 12. HU hand 2 is the next heads-up hand, and so on. A point uses only tournaments that reached that heads-up hand. The stack is the hero stack at the start of that heads-up hand. The point is the average of those stacks: their sum divided by the number of tournaments included. The slider removes the point when fewer tournaments than the minimum reached that heads-up hand. If enough tournaments reached heads-up, the HU line still starts at HU hand 1.</p>
       <p>The two series share one chart. The same x number is a tournament hand for the 3H line and a heads-up hand for the HU line. The HU line is not plotted against tournament hand number.</p>
+      <h3>3H cohort average</h3>
+      <p>The cohort is every loaded tournament, and that cohort size stays the same at later hands. For a tournament hand number, a tournament that was still 3-handed contributes the hero stack at the start of that hand. If the tournament had already ended or gone heads-up, it stays in the average and carries forward the hero stack from immediately before that exit. Going heads-up carries the stack at the start of the first heads-up hand. A bust carries 0 only when the hero was eliminated. A win carries the winning stack, the full chip total in these Spins. The slider uses the cohort size, so the cohort line stays visible while that size meets the minimum.</p>
+      <h3>HU cohort average</h3>
+      <p>The cohort is every tournament that reached heads-up. For a heads-up hand number, a tournament still playing that hand contributes the hero stack at the start of it. If the tournament had already ended, it stays in the average and carries forward the stack from immediately before the exit. A bust carries 0. A win carries the winning stack. The slider uses this cohort size, which does not shrink as heads-up hands go on.</p>
       <h3>Average chip movement between hands</h3>
       <p>This is separate from the average stack. For each step, a tournament contributes the change in its own hero stack from the start of one hand to the start of the next. If the stack is 500 at hand 1 and 550 at hand 2, that tournament contributes +50 for the step from hand 1 to hand 2. The step is the average of those movements.</p>
       <p>A 3H step from tournament hand N to tournament hand N+1 includes only tournaments that played both of those hands 3-handed. A HU step from heads-up hand N to heads-up hand N+1 includes only tournaments that played both of those heads-up hands. A tournament that did not play both hands is left out of that step. It is not counted as 0. The slider hides a step when fewer tournaments than the minimum contributed.</p>
@@ -87,6 +93,8 @@ const tourneyChart = document.querySelector<HTMLElement>("#tourney-chart")!;
 const movementSection = document.querySelector<HTMLElement>("#movement")!;
 const THREE_COLOR = "#7aa2f7";
 const HU_COLOR = "#bb9af7";
+const THREE_COHORT_COLOR = "#7dcfff";
+const HU_COHORT_COLOR = "#ff9e64";
 const statsBubbles = document.querySelector<HTMLElement>("#bubbles")!;
 const minSamplesInput = document.querySelector<HTMLInputElement>("#min-samples")!;
 const minSamplesValue = document.querySelector<HTMLElement>("#min-samples-value")!;
@@ -164,7 +172,7 @@ function render(): void {
     renderChart(tourneyChart, [], {
       title: "Average Hero Stack by Hand Number",
       empty: "Load histories to see the average hero stack by hand.",
-      axisNote: "3H uses tournament hand number. HU uses heads-up hand number, starting at HU hand 1.",
+      axisNote: "3H uses tournament hand number. HU uses heads-up hand number, starting at HU hand 1. Cohort lines keep finished tournaments in the average.",
     });
     messages.replaceChildren();
     return;
@@ -181,6 +189,9 @@ function render(): void {
     : averageSeries(result.tournaments.map((item) => item.huStacks));
   const threePoints = filterByMinSamples(threeSeries, minSamples);
   const huPoints = filterByMinSamples(huSeries, minSamples);
+  const cohortSource = tournament ? [tournament] : result.tournaments;
+  const threeCohortPoints = filterByMinSamples(threeHandedCohortSeries(cohortSource), minSamples);
+  const huCohortPoints = filterByMinSamples(headsUpCohortSeries(cohortSource), minSamples);
 
   const averages = tournamentAverages(result.tournaments);
   const stackChange = averagePlottedChange(threeSeries);
@@ -232,12 +243,14 @@ function render(): void {
     tourneyChart,
     [
       { key: "three", label: "3H", color: THREE_COLOR, points: threePoints },
+      { key: "three-cohort", label: "3H cohort", color: THREE_COHORT_COLOR, points: threeCohortPoints },
       { key: "hu", label: "HU", color: HU_COLOR, points: huPoints },
+      { key: "hu-cohort", label: "HU cohort", color: HU_COHORT_COLOR, points: huCohortPoints },
     ],
     {
       title: "Average Hero Stack by Hand Number",
       empty: "No hands meet the minimum tournament count.",
-      axisNote: "3H uses tournament hand number. HU uses heads-up hand number, starting at HU hand 1.",
+      axisNote: "3H uses tournament hand number. HU uses heads-up hand number, starting at HU hand 1. Cohort lines keep finished tournaments in the average.",
     },
   );
 

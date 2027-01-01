@@ -3,7 +3,7 @@ import type { SeriesPoint } from "./types";
 const NS = "http://www.w3.org/2000/svg";
 
 export interface ChartSeries {
-  key: "three" | "hu";
+  key: "three" | "hu" | "three-cohort" | "hu-cohort";
   label: string;
   color: string;
   points: SeriesPoint[];
@@ -42,8 +42,8 @@ export function renderChart(
   }
 
   const width = 860;
-  const height = 420;
-  const pad = { l: 58, r: 22, t: 28, b: 58 };
+  const height = 460;
+  const pad = { l: 58, r: 22, t: 36, b: 62 };
   const innerW = width - pad.l - pad.r;
   const innerH = height - pad.t - pad.b;
   const allPoints = visible.flatMap((item) => item.points);
@@ -103,7 +103,10 @@ export function renderChart(
       });
       dot.addEventListener("mouseenter", () => {
         tip.hidden = false;
-        const handName = item.key === "hu" ? "HU hand" : "3H tournament hand";
+        const handName =
+          item.key === "hu" || item.key === "hu-cohort"
+            ? `${item.key === "hu-cohort" ? "HU cohort" : "HU"} hand`
+            : `${item.key === "three-cohort" ? "3H cohort" : "3H"} tournament hand`;
         tip.textContent = `${handName} ${point.hand}: ${Math.round(point.stack)} · ${point.samples.toLocaleString("en-GB")} tournament${point.samples === 1 ? "" : "s"}`;
       });
       dot.addEventListener("mouseleave", () => {
@@ -111,9 +114,10 @@ export function renderChart(
       });
       svg.append(dot);
 
+      const below = item.key === "three" || item.key === "hu";
       const label = el("text", {
         x: String(cx),
-        y: String(Math.max(12, cy - (item.key === "hu" ? 14 : 6))),
+        y: String(below ? Math.min(height - pad.b + 2, cy + 13) : Math.max(11, cy - 8)),
         class: "point-label",
         fill: item.color,
         "text-anchor": "middle",
@@ -130,7 +134,7 @@ export function renderChart(
     const legend = el("text", { x: String(legendX + 14), y: String(legendY + 1), class: "legend" });
     legend.textContent = item.label;
     svg.append(legend);
-    legendX += 52;
+    legendX += Math.max(52, item.label.length * 7 + 24);
   }
 
   host.append(svg, tip);
